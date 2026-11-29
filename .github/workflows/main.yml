@@ -1,0 +1,47 @@
+name: Build Smart Car Dashboard APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Find project folder
+        id: project
+        run: |
+          if [ -f settings.gradle ]; then
+            echo "dir=." >> $GITHUB_OUTPUT
+          elif [ -f SmartCarDashboard/settings.gradle ]; then
+            echo "dir=SmartCarDashboard" >> $GITHUB_OUTPUT
+          else
+            echo "Gradle project not found"
+            exit 1
+          fi
+
+      - name: Build APK
+        run: |
+          cd "${{ steps.project.outputs.dir }}"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartCarDashboard-APK
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
